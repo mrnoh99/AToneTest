@@ -98,8 +98,11 @@ def pitch(x, rate, midi):
             s = periodicity(frame, lags)
             k = int(np.clip(s.argmax(), 1, len(s) - 2))
             a, b, c = s[k - 1:k + 2]
+            if a - 2 * b + c == 0:
+                rough = np.nan
+                break
             rough = (lags[k] + 0.5 * (a - c) / (a - 2 * b + c)) / n
-        if s[k] > 0.7:
+        if s[k] > 0.7 and np.isfinite(rough):
             values.append(rate / rough)
     assert len(values) > 10, f"음높이를 잴 수 없음: {midi}"
     values = np.array(values)
