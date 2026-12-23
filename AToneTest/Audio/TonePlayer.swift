@@ -4,11 +4,14 @@ import AVFoundation
 final class TonePlayer {
     static let shared = TonePlayer()
 
+    var instrument = Instrument.piano
+    private var loading: Task<Void, Never>?
+
     private let engine = AVAudioEngine()
     private let nodes = [AVAudioPlayerNode(), AVAudioPlayerNode()]
     private let reverb = AVAudioUnitReverb()
     private let renderer = ToneRenderer()
-    private let format = AVAudioFormat(standardFormatWithSampleRate: ToneSynth.sampleRate, channels: 1)!
+    private let format = AVAudioFormat(standardFormatWithSampleRate: SoundBank.sampleRate, channels: 1)!
     private var active = 0
     private var fades: [Task<Void, Never>?] = [nil, nil]
 
@@ -27,15 +30,18 @@ final class TonePlayer {
     }
 
     func preload(_ chords: [[Int]]) {
-        let renderer = renderer
-        Task.detached(priority: .utility) {
-            for chord in chords { _ = await renderer.samples(for: chord) }
+        let renderer = renderer, instrument = instrument
+        loading?.cancel()
+        loading = Task.detached(priority: .utility) {
+            for chord in chords where !Task.isCancelled {
+                _ = await renderer.samples(for: chord, instrument: instrument)
+            }
         }
     }
 
     /// 소리를 낸다. 계산하는 동안 취소되면 아무 소리도 내지 않는다.
     func play(_ midi: [Int]) async {
-        let samples = await renderer.samples(for: midi)
+        let samples = await renderer.samples(for: midi, instrument: instrument)
         guard !Task.isCancelled, startEngine(),
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)),
               let channel = buffer.floatChannelData?[0] else { return }

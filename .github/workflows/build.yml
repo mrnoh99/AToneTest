@@ -44,7 +44,7 @@ jobs:
             xcrun simctl install "$U" "$APP"
             shot $kind-home "$U"
             shot $kind-L01-question "$U" -demoLevel 1 -demoPhase question
-            shot $kind-L04-wrong "$U" -demoLevel 4 -demoPhase wrong
+            shot $kind-L04-wrong "$U" -demoLevel 4 -demoPhase wrong -instrument violin
             shot $kind-L08-practice "$U" -demoLevel 8 -demoPhase practice
             shot $kind-L10-correct "$U" -demoLevel 10 -demoPhase correct
             shot $kind-L11-question "$U" -demoLevel 11 -demoPhase question

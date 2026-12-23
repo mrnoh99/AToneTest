@@ -118,10 +118,11 @@ private struct Pulse: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let strength = reduceMotion ? 0.0 : 1.0
         Circle()
             .stroke(.white, lineWidth: 2)
             .keyframeAnimator(initialValue: Frame(), trigger: trigger) { view, value in
-                view.scaleEffect(value.scale).opacity(reduceMotion ? 0 : value.opacity)
+                view.scaleEffect(value.scale).opacity(value.opacity * strength)
             } keyframes: { _ in
                 KeyframeTrack(\.scale) {
                     MoveKeyframe(0.38)

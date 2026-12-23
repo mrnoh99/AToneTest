@@ -86,6 +86,18 @@ final class Session {
         preload()
     }
 
+    /// 진행 상태는 그대로 두고 소리만 바꾼 뒤 바로 들려준다.
+    func setInstrument(_ new: Instrument) {
+        guard new != store.instrument else { return }
+        store.instrument = new
+        preload()
+        switch phase {
+        case .question, .answered: replay()
+        case .idle, .finished: run { [self] in await TonePlayer.shared.play(key.triad(0).midi) }
+        case .intro, .revealed: break
+        }
+    }
+
     /// 멈추고 처음 상태로.
     func reset() {
         job?.cancel()

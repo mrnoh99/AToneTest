@@ -3,10 +3,12 @@ import SwiftUI
 struct LevelView: View {
     @State private var session: Session
     @Environment(\.scenePhase) private var scenePhase
+    let store: ProgressStore
     let openNext: (Level) -> Void
 
     init(level: Level, store: ProgressStore, openNext: @escaping (Level) -> Void) {
         _session = State(initialValue: Session(level: level, store: store))
+        self.store = store
         self.openNext = openNext
     }
 
@@ -28,6 +30,9 @@ struct LevelView: View {
         .navigationTitle("\(session.level.id)단계 · \(session.level.title)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                InstrumentMenu(selection: store.instrument) { session.setInstrument($0) }
+            }
             if session.level.isTonal {
                 ToolbarItem(placement: .topBarTrailing) { keyMenu }
             }

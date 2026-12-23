@@ -46,3 +46,18 @@ open AToneTest/AToneTest.xcodeproj
 - **테스트**: 듣고 고릅니다. 틀리면 정답을 다시 들려주고, 다른 보기를 눌러 비교할 수 있습니다.
 
 예/아니오, 단일음, 17단계는 기준 화음(I–IV–V–I)을 먼저 들려주며, 오른쪽 위에서 조성을 바꿀 수 있습니다. 계이름은 **이동도**(으뜸음이 도)입니다.
+
+## 소리
+
+오른쪽 위 메뉴에서 소리를 고릅니다. 문제를 푸는 도중에 바꾸면 같은 문제를 새 소리로 다시 들려줍니다.
+
+| 소리 | 음원 | 라이선스 |
+|---|---|---|
+| 피아노 | [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3), Alexander Holm | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 바이올린 (G3 아래는 첼로) | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | CC0 |
+| 클라리넷 (D3 아래는 바순) | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | CC0 |
+| 파이프 오르간 | [VCSL](https://github.com/sgossner/VCSL) | CC0 |
+| 하프 | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | CC0 |
+| 기계음 | 앱이 계산해서 만듦 | |
+
+앱이 쓰는 음역은 G2–F6 입니다. 녹음은 한 채널, 3초로 줄이고 평균율(A4 = 440Hz)에 맞게 음높이와 크기를 고쳤습니다 (`scripts/make-samples.py`).

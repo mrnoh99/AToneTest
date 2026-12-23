@@ -98,31 +98,70 @@ private enum ToneNames {
     }
 }
 
-final class SynthTests: XCTestCase {
+final class SoundTests: XCTestCase {
     /// 특정 주파수 성분의 세기 (Goertzel).
-    private func power(_ samples: [Float], _ f: Double) -> Double {
-        let c = 2 * cos(2 * Double.pi * f / ToneSynth.sampleRate)
+    private func power(_ samples: ArraySlice<Float>, _ f: Double) -> Double {
+        let c = 2 * cos(2 * Double.pi * f / SoundBank.sampleRate)
         var a = 0.0, b = 0.0
-        for x in samples.prefix(44_100) { (a, b) = (Double(x) + c * a - b, a) }
+        for x in samples { (a, b) = (Double(x) + c * a - b, a) }
         return a * a + b * b - c * a * b
     }
 
-    func testPitchIsAccurate() {
-        for midi in [43, 60, 69, 79] {
-            let samples = ToneSynth.render(midi: [midi])
-            let f = ToneSynth.frequency(midi: midi)
-            let here = power(samples, f)
-            XCTAssertGreaterThan(here, 4 * power(samples, f * pow(2, 0.5 / 12)))
-            XCTAssertGreaterThan(here, 4 * power(samples, f * pow(2, -0.5 / 12)))
+    func testRecordingsCoverTheRange() {
+        for instrument in Instrument.allCases where instrument != .tone {
+            let bank = SoundBank(instrument)
+            for midi in SoundBank.range {
+                let source = bank.nearestRecorded(midi)
+                XCTAssertNotNil(source, "\(instrument.id) 샘플 없음")
+                XCTAssertLessThanOrEqual(abs((source ?? 0) - midi), 3, "\(instrument.id) \(midi)")
+            }
         }
-        XCTAssertEqual(ToneSynth.frequency(midi: 69), 440, accuracy: 1e-9)
+    }
+
+    func testEverySoundInTheAppIsWithinRange() {
+        for level in Level.all {
+            for key in MajorKey.all {
+                for choice in level.choices(in: key) {
+                    for variant in level.variants {
+                        for step in level.sound(choice: choice.id, variant: variant, key: key) {
+                            XCTAssertTrue(step.midi.allSatisfy(SoundBank.range.contains), "\(level.id) \(step.midi)")
+                        }
+                    }
+                }
+                XCTAssertTrue(key.cadence.joined().allSatisfy(SoundBank.range.contains))
+            }
+        }
+    }
+
+    /// 모든 악기의 모든 음에서, 배음까지 합친 세기가 반음 위·아래보다 제 음높이에서 가장 크다.
+    func testEveryInstrumentPlaysTheRightPitch() {
+        for instrument in Instrument.allCases {
+            let bank = SoundBank(instrument)
+            for midi in SoundBank.range {
+                let samples = bank.render(midi: [midi])[8_000..<30_000]
+                func strength(_ shift: Double) -> Double {
+                    let f = SoundBank.frequency(midi: midi) * pow(2, shift / 12)
+                    return (1...3).reduce(0) { $0 + power(samples, f * Double($1)) }
+                }
+                let here = strength(0)
+                XCTAssertGreaterThan(here, 3 * strength(1), "\(instrument.id) \(midi)")
+                XCTAssertGreaterThan(here, 3 * strength(-1), "\(instrument.id) \(midi)")
+            }
+        }
     }
 
     func testLevelAndEdges() {
-        let samples = ToneSynth.render(midi: [50, 62, 66, 69])
-        XCTAssertEqual(samples.map(abs).max()!, 0.75, accuracy: 0.001)
-        XCTAssertEqual(samples.first!, 0)
-        XCTAssertEqual(samples.last!, 0)
+        for instrument in Instrument.allCases {
+            let bank = SoundBank(instrument)
+            for chord in [[43], [60], [89], [50, 62, 66, 69], [60, 64, 67, 71]] {
+                let samples = bank.render(midi: chord)
+                let peak = samples.map(abs).max()!
+                XCTAssertGreaterThan(peak, 0.12, "\(instrument.id) \(chord)")
+                XCTAssertLessThanOrEqual(peak, 0.9001)
+                XCTAssertEqual(samples.first!, 0, accuracy: 0.001)
+                XCTAssertEqual(samples.last!, 0)
+            }
+        }
     }
 }
 
@@ -142,6 +181,9 @@ final class ProgressTests: XCTestCase {
         store.record(3, for: first)
         XCTAssertTrue(store.isUnlocked(second))
         XCTAssertTrue(ProgressStore(defaults: defaults).isUnlocked(second))
+        XCTAssertEqual(store.instrument, .piano)
+        store.instrument = .violin
+        XCTAssertEqual(ProgressStore(defaults: defaults).instrument, .violin)
         defaults.removePersistentDomain(forName: name)
     }
 }

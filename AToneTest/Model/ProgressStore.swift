@@ -7,6 +7,12 @@ import Observation
 final class ProgressStore {
     private(set) var best: [Int: Int]
     var unlockAll: Bool { didSet { defaults.set(unlockAll, forKey: "unlockAll") } }
+    var instrument: Instrument {
+        didSet {
+            defaults.set(instrument.id, forKey: "instrument")
+            TonePlayer.shared.instrument = instrument
+        }
+    }
     var key: MajorKey { didSet { defaults.set(key.id, forKey: "key") } }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -18,6 +24,8 @@ final class ProgressStore {
         unlockAll = defaults.bool(forKey: "unlockAll")
         let keyID = defaults.string(forKey: "key")
         key = MajorKey.all.first { $0.id == keyID } ?? .c
+        instrument = Instrument(rawValue: defaults.string(forKey: "instrument") ?? "") ?? .piano
+        TonePlayer.shared.instrument = instrument
     }
 
     func isPassed(_ level: Level) -> Bool { best[level.id, default: 0] >= Level.passScore }

@@ -14,12 +14,13 @@ struct HomeView: View {
                         Text("AToneTest")
                             .font(.system(size: 42, weight: .heavy, design: .rounded))
                             .foregroundStyle(Theme.title)
-                        Text("듣고 맞히는 귀 훈련 · \(passedCount)/\(Level.all.count)단계 통과")
+                        Text("듣고 맞히는 귀 훈련 · 소리: \(store.instrument.title) · \(passedCount)/\(Level.all.count)단계 통과")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(Level.Section.allCases) { section in
                         sectionView(section)
                     }
+                    credit
                 }
                 .padding(20)
                 .frame(maxWidth: 1000)
@@ -27,6 +28,12 @@ struct HomeView: View {
             }
             .background(Theme.background.ignoresSafeArea())
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    InstrumentMenu(selection: store.instrument) { instrument in
+                        store.instrument = instrument
+                        Task { await TonePlayer.shared.play([48, 60, 64, 67]) }
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Toggle("모든 단계 열기", isOn: $store.unlockAll)
@@ -52,6 +59,20 @@ struct HomeView: View {
             if path.isEmpty, let level = Level.all.first(where: { $0.id == id }) { path = [level] }
         }
         #endif
+    }
+
+    /// CC BY 3.0 이 요구하는 출처 표시
+    private var credit: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("피아노: Salamander Grand Piano, Alexander Holm (음높이와 길이를 고쳐 사용)")
+            Text("바이올린 · 클라리넷 · 오르간 · 하프: VSCO 2 CE, VCSL, Versilian Studios (CC0)")
+            HStack(spacing: 16) {
+                Link("피아노 원본", destination: URL(string: "https://archive.org/details/SalamanderGrandPianoV3")!)
+                Link("CC BY 3.0", destination: URL(string: "https://creativecommons.org/licenses/by/3.0/")!)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
     }
 
     private var passedCount: Int { Level.all.filter(store.isPassed).count }
