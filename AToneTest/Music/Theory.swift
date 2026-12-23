@@ -22,7 +22,7 @@ struct Note: Hashable {
         return Note.letters[letter] + mark
     }
 
-    var raised: Note { Note(letter: letter, accidental: accidental + 1) }
+    func shifted(_ amount: Int) -> Note { Note(letter: letter, accidental: accidental + amount) }
 }
 
 /// 장조.
@@ -55,6 +55,24 @@ struct MajorKey: Hashable, Identifiable {
 
     /// 조성을 귀에 익히는 마침꼴 I–IV–V–I.
     var cadence: [[Int]] { [0, 3, 4, 0].map { triad($0).midi } }
+}
+
+/// 장음계의 한 음을 ♯(+1)이나 ♭(-1)로 옮긴 음. 이동도 계이름으로 부른다.
+struct ScalePitch: Hashable {
+    let degree: Int
+    var shift = 0
+
+    private static let solfege = ["도", "레", "미", "파", "솔", "라", "시"]
+
+    static let naturals = (0..<7).map { ScalePitch(degree: $0) }
+    /// 장음계에 없는 다섯 음을 ♯ 이름과 ♭ 이름으로
+    static let sharps = [0, 1, 3, 4, 5].map { ScalePitch(degree: $0, shift: 1) }
+    static let flats = [1, 2, 4, 5, 6].map { ScalePitch(degree: $0, shift: -1) }
+
+    /// 으뜸음에서의 반음 수
+    var semitone: Int { MajorKey.steps[degree] + shift }
+    var title: String { ScalePitch.solfege[degree] + (shift > 0 ? "♯" : shift < 0 ? "♭" : "") }
+    func noteName(in key: MajorKey) -> String { key.scaleNote(degree).shifted(shift).name }
 }
 
 /// 장조의 3화음 (I ii iii IV V vi).

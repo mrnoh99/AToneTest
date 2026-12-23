@@ -14,6 +14,6 @@ enum Theme {
     }
 
     static func color(for section: Level.Section) -> Color {
-        color(Level.Section.allCases.firstIndex(of: section)!, of: 3)
+        color(Level.Section.allCases.firstIndex(of: section)!, of: Level.Section.allCases.count)
     }
 }

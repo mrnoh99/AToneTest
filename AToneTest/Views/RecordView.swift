@@ -145,14 +145,17 @@ private struct CenterLabel: View {
         let neutral = Color(red: 0.5, green: 0.66, blue: 0.8)
         if session.isPlayingCadence { return (session.key.tonic.name, "기준 화음", neutral) }
         if let shown = session.shown {
-            let choice = session.choices[shown]
-            return (choice.title, choice.detail, Theme.color(shown, of: session.choices.count))
+            let reveal = session.reveal!
+            return (reveal.title, reveal.detail, Theme.color(shown, of: session.choices.count))
         }
         switch session.phase {
         case .finished:
             return ("\(session.score)/\(Level.questionCount)", session.isPassed ? "통과" : "한 번 더",
                     session.isPassed ? Theme.color(0, of: 6) : neutral)
-        case .question, .intro:
+        case .question:
+            if let claim = session.claim { return ("\(claim)?", "맞나요?", neutral) }
+            return ("?", "들어 보세요", neutral)
+        case .intro:
             return ("?", "들어 보세요", neutral)
         default:
             return session.level.isTonal ? (session.key.tonic.name, "장조", neutral) : ("♪", session.level.section.rawValue, neutral)

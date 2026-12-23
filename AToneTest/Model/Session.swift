@@ -31,7 +31,8 @@ final class Session {
     /// 기준 화음을 들려주는 중인지
     private(set) var isPlayingCadence = false
     private(set) var results: [Bool] = []
-    private(set) var missed: [Int] = []
+    /// 놓친 소리의 이름
+    private(set) var missed: [String] = []
     /// 소리가 날 때마다 1씩 늘어난다 (물결 효과)
     private(set) var pulse = 0
 
@@ -51,7 +52,13 @@ final class Session {
     var score: Int { results.filter { $0 }.count }
     var isPassed: Bool { score >= Level.passScore }
     var isLastQuestion: Bool { results.count >= Level.questionCount }
-    var missedTitles: [String] { Set(missed).sorted().map { choices[$0].title } }
+    /// 지금 문제(또는 연습에서 들은 것)의 질문
+    var prompt: String { level.prompt(variant: variant) }
+    var claim: String? { level.claim(variant: variant) }
+    /// 가운데에 보여 줄 답
+    var reveal: (title: String, detail: String)? {
+        shown.map { level.reveal(choice: $0, variant: variant, key: key) }
+    }
 
     func mark(for id: Int) -> Mark {
         if case .answered(let picked) = phase {
@@ -157,7 +164,12 @@ final class Session {
     private func submit(_ id: Int) {
         let correct = id == answer
         results.append(correct)
-        if !correct { missed.append(answer) }
+        if !correct {
+            let name = level.reveal(choice: answer, variant: variant, key: key)
+            // 음계 문제는 "아니오" 보다 어떤 음이 바뀌었는지가 쓸모 있다
+            let label = level.kind == .scaleCheck ? name.detail : name.title
+            if !missed.contains(label) { missed.append(label) }
+        }
         phase = .answered(picked: id)
         shown = answer
         run { [self] in
@@ -240,14 +252,15 @@ final class Session {
 
     private func preload() {
         var chords = level.isTonal ? key.cadence : []
-        if level.variants.count <= 3 {
+        // 음정·화음은 시작음이 다양해서 그때그때 만든다
+        if level.isTonal {
             for choice in choices {
                 for variant in level.variants {
                     chords += level.sound(choice: choice.id, variant: variant, key: key).map(\.midi)
                 }
             }
         }
-        TonePlayer.shared.preload(chords)
+        TonePlayer.shared.preload(Array(Set(chords)))
     }
 
     #if DEBUG
@@ -262,7 +275,7 @@ final class Session {
         case "wrong": phase = .answered(picked: 0); shown = answer; results.append(false)
         case "finished":
             results = [true, true, false, true, true, true, true, false, true, true]
-            missed = [1]
+            missed = [level.reveal(choice: 1, variant: variant, key: key).title]
             phase = .finished
         default: mode = .practice; results = []
         }

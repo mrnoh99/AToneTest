@@ -100,15 +100,15 @@ struct LevelView: View {
         switch session.phase {
         case .idle:
             switch session.mode {
-            case .practice: return "눌러서 소리를 익히세요"
+            case .practice: return session.shown == nil ? "눌러서 소리를 익히세요" : session.prompt
             case .listen: return "듣고 소리 내어 말해 보세요"
             case .test: return "\(Level.questionCount)문제 중 \(Level.passScore)개면 통과"
             }
         case .intro: return "준비하세요"
-        case .question: return session.level.prompt
+        case .question: return session.prompt
         case .answered(let picked):
-            return session.results.last == true ? "정답!" : "정답이 아니에요: \(session.choices[picked].title)"
-        case .revealed: return session.shown.map { session.choices[$0].title } ?? ""
+            return session.results.last == true ? "정답!" : "‘\(session.choices[picked].title)’ 아니에요"
+        case .revealed: return session.shown.map { session.level.isYesNo ? session.choices[$0].title : session.reveal!.title } ?? ""
         case .finished:
             if session.isPassed { return session.level.next == nil ? "모든 단계를 마쳤어요!" : "통과! 다음 단계가 열렸어요" }
             return "\(Level.passScore)개부터 통과예요"
@@ -120,7 +120,7 @@ struct LevelView: View {
         switch session.phase {
         case .idle:
             switch session.mode {
-            case .practice: return session.level.summary
+            case .practice: return session.level.isYesNo ? "예를 누르면 맞는 소리, 아니오를 누르면 다른 소리" : session.level.summary
             case .listen: return "소리가 난 뒤 잠시 후에 답이 나옵니다"
             case .test: return session.level.isTonal ? "기준 화음을 먼저 들려줍니다" : "문제마다 시작음이 바뀝니다"
             }
@@ -129,7 +129,7 @@ struct LevelView: View {
         case .answered:
             return session.results.last == true ? " " : "다른 보기를 눌러 소리를 비교해 보세요"
         case .finished:
-            return session.missedTitles.isEmpty ? "모두 맞혔어요" : "놓친 소리: " + session.missedTitles.joined(separator: ", ")
+            return session.missed.isEmpty ? "모두 맞혔어요" : "놓친 소리: " + session.missed.joined(separator: ", ")
         case .intro, .revealed: return " "
         }
     }

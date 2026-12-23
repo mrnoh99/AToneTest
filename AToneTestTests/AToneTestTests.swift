@@ -34,15 +34,52 @@ final class TheoryTests: XCTestCase {
                 for choice in level.choices(in: key) {
                     for variant in level.variants {
                         let midi = level.sound(choice: choice.id, variant: variant, key: key)[0].midi[0]
-                        XCTAssertEqual(ToneNames.pitchClass(choice.subtitle), midi % 12, "\(key.id) \(choice.title)")
+                        for name in choice.detail.components(separatedBy: " = ") {
+                            XCTAssertEqual(ToneNames.pitchClass(name), midi % 12, "\(key.id) \(choice.title)")
+                        }
                     }
                 }
             }
         }
     }
 
+    /// 예/아니오와 ♯♭ 문제: 화면에 밝히는 음이름이 실제로 나는 소리와 같고, 예와 아니오의 소리는 다르다.
+    func testYesNoAndAlterationQuestions() {
+        for level in Level.all {
+            for key in MajorKey.all {
+                for variant in level.variants {
+                    let choices = level.choices(in: key)
+                    let last = choices.map { level.sound(choice: $0.id, variant: variant, key: key) }
+                    switch level.kind {
+                    case .nameCheck, .membership, .alteration:
+                        for choice in choices {
+                            let reveal = level.reveal(choice: choice.id, variant: variant, key: key)
+                            let name = reveal.detail.components(separatedBy: " ")[0]
+                            XCTAssertEqual(ToneNames.pitchClass(name), last[choice.id].last!.midi[0] % 12, "\(level.id) \(key.id) \(reveal)")
+                        }
+                        if let claim = level.claim(variant: variant) {
+                            XCTAssertEqual(claim, level.reveal(choice: 0, variant: variant, key: key).title)
+                        }
+                    case .scaleCheck:
+                        XCTAssertEqual(last[0].map { $0.midi[0] - key.tonicMidi }, [0, 2, 4, 5, 7, 9, 11, 12])
+                        XCTAssertEqual(zip(last[0], last[1]).filter { $0 != $1 }.count, 1)
+                    default: continue
+                    }
+                    XCTAssertEqual(Set(last).count, choices.count)
+                }
+            }
+        }
+        // 장음계에 있는 음과 없는 음이 섞이지 않는다
+        let membership = Level.all.first { $0.kind == .membership }!
+        for variant in membership.variants {
+            let sounds = (0...1).map { membership.sound(choice: $0, variant: variant, key: .c)[0].midi[0] % 12 }
+            XCTAssertTrue(MajorKey.steps.contains(sounds[0]))
+            XCTAssertFalse(MajorKey.steps.contains(sounds[1]))
+        }
+    }
+
     func testLevelsAreWellFormed() {
-        XCTAssertEqual(Level.all.map(\.id), Array(1...12))
+        XCTAssertEqual(Level.all.map(\.id), Array(1...18))
         for level in Level.all {
             let choices = level.choices(in: .c)
             XCTAssertEqual(choices.map(\.id), Array(choices.indices))

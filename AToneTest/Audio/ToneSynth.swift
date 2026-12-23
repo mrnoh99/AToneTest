@@ -52,7 +52,7 @@ actor ToneRenderer {
 
     func samples(for midi: [Int]) -> [Float] {
         if let hit = cache[midi] { return hit }
-        if cache.count > 60 { cache.removeAll() }
+        if cache.count > 80 { cache.removeAll() }
         let made = ToneSynth.render(midi: midi)
         cache[midi] = made
         return made
