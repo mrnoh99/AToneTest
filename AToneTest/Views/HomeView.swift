@@ -62,7 +62,7 @@ struct HomeView: View {
     /// 만든 사람과, CC BY 3.0 이 요구하는 음원 출처 표시
     private var credit: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Developed by JaiSung NOH MD 2026")
+            Text("Developed by JaiSung NOH MD 2026  version \(appInfo("CFBundleShortVersionString")) build \(appInfo("CFBundleVersion"))")
                 .fontWeight(.semibold)
                 .padding(.bottom, 6)
             Text("피아노: Salamander Grand Piano, Alexander Holm (음높이와 길이를 고쳐 사용)")
@@ -74,6 +74,10 @@ struct HomeView: View {
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
+    }
+
+    private func appInfo(_ key: String) -> String {
+        Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "-"
     }
 
     private var passedCount: Int { Level.all.filter(store.isPassed).count }
