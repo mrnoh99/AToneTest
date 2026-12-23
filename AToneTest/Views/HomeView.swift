@@ -59,9 +59,12 @@ struct HomeView: View {
         #endif
     }
 
-    /// CC BY 3.0 이 요구하는 출처 표시
+    /// 만든 사람과, CC BY 3.0 이 요구하는 음원 출처 표시
     private var credit: some View {
         VStack(alignment: .leading, spacing: 4) {
+            Text("Developed by JaiSung NOH MD 2026")
+                .fontWeight(.semibold)
+                .padding(.bottom, 6)
             Text("피아노: Salamander Grand Piano, Alexander Holm (음높이와 길이를 고쳐 사용)")
             Text("바이올린 · 클라리넷 · 오르간 · 하프: VSCO 2 CE, VCSL, Versilian Studios (CC0)")
             HStack(spacing: 16) {

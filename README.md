@@ -61,3 +61,7 @@ open AToneTest/AToneTest.xcodeproj
 | 기계음 | 앱이 계산해서 만듦 | |
 
 앱이 쓰는 음역은 G2–F6 입니다. 녹음은 한 채널, 3초로 줄이고 평균율(A4 = 440Hz)에 맞게 음높이와 크기를 고쳤습니다 (`scripts/make-samples.py`).
+
+---
+
+Developed by JaiSung NOH MD 2026
