@@ -1,0 +1,55 @@
+name: iOS Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick simulators
+        run: |
+          xcodebuild -version
+          pick() { xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('$1')]
+          print(c[-1]['udid'])"; }
+          echo "IPHONE=$(pick iPhone)" >> "$GITHUB_ENV"
+          echo "IPAD=$(pick iPad)" >> "$GITHUB_ENV"
+      - name: Build and test
+        run: |
+          set -o pipefail
+          xcodebuild -project AToneTest.xcodeproj -scheme AToneTest -configuration Debug \
+            -destination "id=$IPHONE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
+      - name: Screenshots
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/AToneTest.app
+          BID=com.mrnoh99.atonetest
+          mkdir -p shots
+          shot() { # 이름 기기 실행인자…
+            local name=$1 udid=$2; shift 2
+            xcrun simctl terminate "$udid" "$BID" 2>/dev/null || true
+            xcrun simctl launch "$udid" "$BID" "$@"
+            sleep 6
+            xcrun simctl io "$udid" screenshot "shots/$name.png"
+          }
+          for kind in iphone ipad; do
+            [ $kind = iphone ] && U=$IPHONE || U=$IPAD
+            xcrun simctl boot "$U" 2>/dev/null || true
+            xcrun simctl bootstatus "$U" -b
+            xcrun simctl install "$U" "$APP"
+            shot $kind-home "$U"
+            shot $kind-L1-practice "$U" -demoLevel 1 -demoPhase practice
+            shot $kind-L3-question "$U" -demoLevel 3 -demoPhase question
+            shot $kind-L11-correct "$U" -demoLevel 11 -demoPhase correct -key D
+            shot $kind-L8-wrong "$U" -demoLevel 8 -demoPhase wrong
+            shot $kind-L9-finished "$U" -demoLevel 9 -demoPhase finished
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/
