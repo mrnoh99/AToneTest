@@ -6,7 +6,6 @@ struct HomeView: View {
     @State private var confirmReset = false
 
     var body: some View {
-        @Bindable var store = store
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
@@ -14,7 +13,7 @@ struct HomeView: View {
                         Text("AToneTest")
                             .font(.system(size: 42, weight: .heavy, design: .rounded))
                             .foregroundStyle(Theme.title)
-                        Text("듣고 맞히는 귀 훈련 · 소리: \(store.instrument.title) · \(passedCount)/\(Level.all.count)단계 통과")
+                        Text("원하는 단계를 고르세요 · 소리: \(store.instrument.title) · \(passedCount)/\(Level.all.count)단계 통과")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(Level.Section.allCases) { section in
@@ -36,7 +35,6 @@ struct HomeView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Toggle("모든 단계 열기", isOn: $store.unlockAll)
                         Button("기록 지우기", systemImage: "trash", role: .destructive) { confirmReset = true }
                     } label: {
                         Image(systemName: "ellipsis.circle")
@@ -92,7 +90,6 @@ struct HomeView: View {
     }
 
     private func card(_ level: Level) -> some View {
-        let unlocked = store.isUnlocked(level)
         let passed = store.isPassed(level)
         let color = Theme.color(for: level.section)
         return Button { path = [level] } label: {
@@ -107,9 +104,7 @@ struct HomeView: View {
                     Text(level.summary).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                if !unlocked {
-                    Image(systemName: "lock.fill").foregroundStyle(.secondary)
-                } else if let best = store.best[level.id] {
+                if let best = store.best[level.id] {
                     Text("\(best)/\(Level.questionCount)")
                         .font(.subheadline.bold().monospacedDigit())
                         .foregroundStyle(passed ? color : .secondary)
@@ -119,10 +114,7 @@ struct HomeView: View {
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 76)
             .background(RoundedRectangle(cornerRadius: 18).fill(Theme.card))
-            .opacity(unlocked ? 1 : 0.5)
         }
         .buttonStyle(.plain)
-        .disabled(!unlocked)
-        .accessibilityHint(unlocked ? "" : "앞 단계를 통과하면 열립니다")
     }
 }

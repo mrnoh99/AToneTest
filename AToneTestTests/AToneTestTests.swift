@@ -167,20 +167,20 @@ final class SoundTests: XCTestCase {
 
 @MainActor
 final class ProgressTests: XCTestCase {
-    func testPassingUnlocksNextLevelAndPersists() {
+    func testBestScoreAndSoundPersist() {
         let name = "AToneTestTests"
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
         let store = ProgressStore(defaults: defaults)
         let first = Level.all[0], second = Level.all[1]
-        XCTAssertTrue(store.isUnlocked(first))
-        XCTAssertFalse(store.isUnlocked(second))
+        XCTAssertFalse(store.isPassed(first))
         store.record(7, for: first)
-        XCTAssertFalse(store.isUnlocked(second))
+        XCTAssertFalse(store.isPassed(first))
         store.record(8, for: first)
         store.record(3, for: first)
-        XCTAssertTrue(store.isUnlocked(second))
-        XCTAssertTrue(ProgressStore(defaults: defaults).isUnlocked(second))
+        XCTAssertEqual(store.best[first.id], 8)
+        XCTAssertTrue(ProgressStore(defaults: defaults).isPassed(first))
+        XCTAssertFalse(ProgressStore(defaults: defaults).isPassed(second))
         XCTAssertEqual(store.instrument, .piano)
         store.instrument = .violin
         XCTAssertEqual(ProgressStore(defaults: defaults).instrument, .violin)

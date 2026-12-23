@@ -115,7 +115,7 @@ struct LevelView: View {
             return session.results.last == true ? "정답!" : "‘\(session.choices[picked].title)’ 아니에요"
         case .revealed: return session.shown.map { session.level.isYesNo ? session.choices[$0].title : session.reveal!.title } ?? ""
         case .finished:
-            if session.isPassed { return session.level.next == nil ? "모든 단계를 마쳤어요!" : "통과! 다음 단계가 열렸어요" }
+            if session.isPassed { return session.level.next == nil ? "모든 단계를 마쳤어요!" : "통과! 다음 단계로 가 볼까요?" }
             return "\(Level.passScore)개부터 통과예요"
         }
     }
